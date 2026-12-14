@@ -1,2 +1,89 @@
-# logicbench
-Interactive digital logic simulator with pin-level 74-series IC wiring, live wire tracing, 72 experiments and automatic circuit checks. Build and test adders, comparators, flip-flops, counters and registers in your browser.
+# Logic Bench
+
+**[Open the simulator](https://bheemrzz07-bit.github.io/logicbench/)** · [First circuit](#wire-a-nand-gate) · [Run locally](#run-locally) · [Tests](#tests)
+
+Logic Bench is a digital logic trainer that runs in the browser. Insert a 74-series IC into a fixed socket, connect the numbered pins, then flip switches or pulse the clock to see how your circuit responds.
+
+![Full adder wired with three 7400 packages. Two high inputs produce a low sum and a high carry.](assets/full-adder.png)
+
+*The nine-NAND full adder with A = 1, B = 1 and Cin = 0. L0 shows Sum = 0 and L1 shows Carry = 1.*
+
+## Wire a NAND gate
+
+1. Open **My bench**, select **Add IC**, and choose **7400**. The first socket is U1.
+2. Tap the two endpoints of each connection below. The +5 V and GND terminals sit beside the IC.
+3. Select **Start simulation** and toggle I0 and I1. L0 should turn off only when both switches are high.
+4. Open **Check wiring**, choose **NAND gate** and run the four input combinations.
+
+| From | To | Purpose |
+| --- | --- | --- |
+| U1 +5 V | U1 pin 14 | Supply |
+| U1 GND | U1 pin 7 | Ground |
+| I0 | U1 pin 1 | Input A |
+| I1 | U1 pin 2 | Input B |
+| U1 pin 3 | L0 | Output Y |
+
+To see how fault reporting works, remove the ground wire, run the check again, then undo the change.
+
+## Working with larger circuits
+
+- **Trace a connection.** Hover over a wire to highlight its path and both endpoints. Click or tap to keep it highlighted. Open **Connections** to select a lead by pin number at a crowded crossing.
+- **Inspect an IC.** Select its body to see the pinout and live logic levels. A numbered badge counts wires sharing a terminal.
+- **Explore a reference.** The **Experiments** tab runs an independent circuit. It pauses your bench clock while you inspect a truth table or step through a sequence.
+- **Check a design.** Map your switches and LEDs to the named signals. The checker tests a copy, reports the first failing case and suggests connections to inspect when the chip layouts match. Equivalent implementations can pass with different wiring.
+- **Save and compare.** The current bench stays in browser storage. Use **Project → Save project** for a portable JSON copy. Use **Check wiring → Compare with JSON file** to compare two combinational designs.
+
+## Circuit library
+
+The trainer supports up to 18 ICs, eight switches, eight LED indicators and a manual or continuous clock. Search the 72 experiments by name, function or IC number.
+
+| Family | Examples |
+| --- | --- |
+| Gates | NAND and NOR implementations, XOR, XNOR, De Morgan’s laws |
+| Arithmetic | Half and full adders, subtractors, 4-bit parallel addition |
+| Comparison and codes | Magnitude comparators, Gray code, excess-3, parity |
+| Data routing | Multiplexers, demultiplexers, encoders and decoders |
+| Sequential logic | SR latch, D, JK and T flip-flops, ring and Johnson counters |
+| Counting and storage | Synchronous and ripple counters, SISO, SIPO, PISO and PIPO registers |
+
+**IC models** — 7400, 7402, 7404, 7408, 7432, 7474, 7476, 7483, 7485, 7486, 7490, 7495, 74138 and 74151.
+
+## Run locally
+
+Open [docs/index.html](docs/index.html) directly after downloading the repository, or serve the app with Python 3.
+
+```sh
+git clone https://github.com/bheemrzz07-bit/logicbench.git
+cd logicbench
+python -m http.server 8080 --directory docs
+```
+
+Visit [localhost:8080](http://localhost:8080). The app uses plain JavaScript, CSS and SVG. It requires no package installation, build step or application server. GitHub Pages serves the `docs/` directory on `main`.
+
+## Tests
+
+Run the regression suite from the repository root with Node.js 20 or newer.
+
+```sh
+node tests/test.cjs
+```
+
+The suite checks 1,429 input combinations and sequence steps across 72 reference circuits. It also covers equivalent implementations, terminal remapping, disconnected outputs, supply shorts, saved-project comparisons and migration of older wiring.
+
+## How it works
+
+| Module | Responsibility |
+| --- | --- |
+| [engine.js](docs/engine.js) | Groups connected pins into nets, propagates signals until stable and samples clocked components |
+| [board.js](docs/board.js) | Draws the SVG panel, allocates wire lanes and animates traces |
+| [examples.js](docs/examples.js) | Builds each reference from pin connections and defines expected outputs independently |
+| [verify.js](docs/verify.js) | Runs test vectors on a copy of the bench and locates mismatches |
+| [app.js](docs/app.js) | Handles editing, undo, project storage and the separate experiment view |
+
+To add an experiment, define its pin connections in `examples.js` and supply an independent output function or clock sequence. Run the suite before submitting changes.
+
+## Simulation limits
+
+Logic Bench models ideal binary signals. Open inputs default to zero. Connect every IC to both power rails and tie unused control inputs to their intended levels. Supply conflicts, competing drivers, undriven wires and unstable feedback produce warnings.
+
+Combinational checks cover every combination of the mapped inputs. Sequential checks cover the listed sequence from the initial state. The simulator omits analogue voltages, propagation delay, fan-out limits and metastability. The moving trace identifies a wire and does not represent current direction.

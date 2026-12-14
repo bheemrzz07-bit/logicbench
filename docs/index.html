@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Logic Bench · Digital trainer</title>
+    <link rel="stylesheet" href="app.css" />
+    <script defer src="engine.js"></script>
+    <script defer src="examples.js"></script>
+    <script defer src="verify.js"></script>
+    <script defer src="board.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg width="35" height="35" viewBox="0 0 36 36">
+            <rect width="36" height="36" rx="10" fill="#225e53" />
+            <path d="M6 23H12V12H23V23H30" stroke="#fff" stroke-width="3" fill="none" />
+            <circle cx="29" cy="23" r="3" fill="#ebbb83" /></svg
+          >Logic Bench
+        </div>
+        <nav>
+          <button id="home" onclick="home()">My bench</button
+          ><button id="library" onclick="library()">Experiments</button>
+        </nav>
+        <div class="space"></div>
+        <button onclick="guide()">Guide</button
+        ><button id="projects" onclick="projects()">Project</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="workspace">
+        <div class="bar ops">
+          <div id="practice" class="bar">
+            <button class="solid" onclick="catalog()">＋ Add IC</button>
+            <button id="undo" onclick="undo()" title="Undo (Ctrl Z)">↶</button>
+            <button id="redo" onclick="redo()" title="Redo (Ctrl Y)">↷</button>
+            <button onclick="clearWires()">Clear wires</button>
+          </div>
+          <div id="ref" hidden>
+            <button onclick="library()">‹ All experiments</button> <strong id="title"></strong>
+          </div>
+          <div class="space"></div>
+          <button id="netlist" onclick="connections()">Connections</button>
+          <button id="verify" onclick="picker()">Check wiring</button>
+          <button id="power" class="solid" onclick="power()"></button>
+        </div>
+        <div id="instructions" hidden></div>
+        <div class="frame">
+          <div id="view"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
+          <div class="bar bottom">
+            <div id="note"></div>
+            <div id="hoverInfo" hidden></div>
+            <div id="actions" class="bar"></div>
+            <div class="space"></div>
+            <small id="meter"></small> <button title="Zoom out" onclick="resize(-0.12)">−</button
+            ><button onclick="resize(0)">Fit</button
+            ><button title="Zoom in" onclick="resize(0.12)">＋</button>
+          </div>
+        </div>
+        <div class="bar foot">
+          <span><b>●</b> Low　<em>●</em> High　○ Open</span>
+          <div class="space"></div>
+          <span id="hint"></span>
+        </div>
+        <div id="referenceData"></div>
+      </section>
+      <section id="shelf" hidden>
+        <div class="bar">
+          <h1>Experiments</h1>
+          <span class="space"></span><button onclick="home()">Return to my bench ↗</button>
+        </div>
+        <p>
+          Run a reference circuit, trace its wires or inspect the results. Your own bench stays separate.
+        </p>
+        <input
+          id="query"
+          type="search"
+          placeholder="Search circuits, topics or IC numbers"
+          oninput="cards()"
+        />
+        <div id="filters" class="bar"></div>
+        <div id="cards"></div>
+      </section>
+    </main>
+    <dialog id="modal">
+      <div class="bar">
+        <h2 id="heading"></h2>
+        <i class="space"></i><button onclick="closePanel()" aria-label="Close">×</button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <input id="file" hidden type="file" accept=".json" />
+  </body>
+</html>
