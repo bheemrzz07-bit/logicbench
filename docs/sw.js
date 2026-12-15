@@ -1,6 +1,6 @@
 // Version each complete offline release. Only this app's cache is managed here.
 const prefix = 'logicbench:' + self.registration.scope + ':'
-const cacheName = prefix + 'v1'
+const cacheName = prefix + 'v2'
 const root = self.registration.scope
 const shell = [
   'index.html', 'app.css', 'install.js', 'engine.js', 'examples.js',

@@ -3,6 +3,8 @@ let bench = blank(),
   ref = null,
   first = '',
   selected = -1,
+  removing = false,
+  lastWireClick = null,
   tip = '',
   running = null,
   rate = 1
@@ -34,6 +36,8 @@ function closePanel() {
 function resetSelection() {
   first = tip = ''
   selected = -1
+  removing = false
+  lastWireClick = null
 }
 function edit() {
   past.push(copy(bench))
@@ -81,6 +85,9 @@ function draw() {
   $('power').className = s.on ? 'warn' : 'solid'
   $('undo').disabled = !past.length
   $('redo').disabled = !future.length
+  $('removeWire').disabled = !s.w.length
+  $('removeWire').setAttribute('aria-pressed', String(removing))
+  $('removeWire').classList.toggle('warn', removing)
   $('meter').textContent =
     s.c.filter(Boolean).length +
     (s.c.filter(Boolean).length === 1 ? ' IC  ·  ' : ' ICs  ·  ') +
@@ -88,14 +95,13 @@ function draw() {
     (s.w.length === 1 ? ' wire' : ' wires')
   const focus = s.w[selected]
   $('actions').innerHTML = focus
-    ? (ref ? '' : '<button onclick="unplug()">Remove wire</button>') +
-      '<button onclick="cancel()">Done</button>'
-    : first
+    ? '<button onclick="cancel()">Done</button>'
+    : first || removing
       ? '<button onclick="cancel()">Cancel</button>'
       : result.issues.length
         ? '<button onclick="issues()">Inspect</button>'
         : ''
-  $('note').className = !focus && !first && result.issues.length ? 'error' : ''
+  $('note').className = !focus && !first && !removing && result.issues.length ? 'error' : ''
   $('note').textContent = focus
     ? focus.map(label).join(' ↔ ') + '   ·   ' + (result.read(focus[0]) ?? 'open')
     : first
@@ -105,8 +111,9 @@ function draw() {
         (ref
           ? 'Reference · hover to trace a wire'
           : s.c.some(Boolean)
-            ? 'Tap two pins to connect. Hover to trace a wire. Click to pin.'
+            ? 'Tap two pins to connect. Hover to trace. Double-click a wire to remove it.'
             : 'Choose an empty socket to insert an IC.')
+  if (removing) $('note').textContent = 'Click a wire to remove it. Press Esc to cancel.'
   $('hint').textContent = ref
     ? 'Reference only · your bench is paused'
     : 'Each socket has its own +5 V and GND terminals.'
@@ -128,15 +135,40 @@ function traceWire(i) {
   selected = i
   draw()
 }
+function removeWire() {
+  if (ref || s !== bench || !s.w.length) return
+  if (selected >= 0) return unplug()
+  if (removing) return cancel()
+  resetSelection()
+  removing = true
+  draw()
+}
+function wireClick(event, i) {
+  if (ref) return traceWire(i)
+  // Selecting a wire or pulsing the clock rebuilds the SVG between clicks.
+  // Match the same connection even when the browser resets the click count.
+  const prev = lastWireClick
+  const repeat = prev && prev.wire === s.w[i] && selected === i &&
+    (event.detail === 2 || (event.timeStamp - prev.time < 400 &&
+      Math.hypot(event.clientX - prev.x, event.clientY - prev.y) <= 6))
+  if (removing || repeat) {
+    selected = i
+    return unplug()
+  }
+  traceWire(i)
+  lastWireClick = { wire: s.w[i], time: event.timeStamp, x: event.clientX, y: event.clientY }
+}
 function unplug() {
-  if (!ref && selected >= 0) {
+  if (!ref && s === bench && s.w[selected]) {
     let i = selected
     edit()
     s.w.splice(i, 1)
+    tip = 'Wire removed. Use Undo to restore it.'
     draw()
   }
 }
 function tap(a) {
+  if (removing) return
   if (ref) {
     let links = s.w.flatMap((w, i) => (w.includes(a) ? [i] : []))
     if (links.length) traceWire(links[(links.indexOf(selected) + 1) % links.length])
@@ -331,7 +363,7 @@ function connections() {
 function guide() {
   show(
     'Using the trainer',
-    '<p>Select an empty socket or use Add IC. Pick a quantity before selecting a chip. Each socket has local +5 V and GND jacks connected to the common supply. Wire both to the correct pins. Tap the IC body to see its pinout.</p><p>Tap two terminals to connect them. Hover over a wire to trace it. Click or tap to pin the trace. Other branches on that signal remain visible. Choose Connections for wires that overlap. Esc cancels selection. A badge counts wires at a pin.</p><p>Connect switches I0–I7 and LEDs L0–L7, then start simulation. Pulse gives one full clock cycle. Click Hz to set the frequency.</p><p>Experiments pauses your clock and opens isolated examples. Check wiring tests a copy. Match the switch and LED assignments in the checker. Saved combinational JSON projects also work as targets.</p><p>Open inputs default to 0. Use proper ties on unused controls. This ideal digital model omits analogue voltage and propagation delay. An overbar indicates active low.</p>',
+    '<p>Select an empty socket or use Add IC. Pick a quantity before selecting a chip. Each socket has local +5 V and GND jacks connected to the common supply. Wire both to the correct pins. Tap the IC body to see its pinout.</p><p>Tap two terminals to connect them. Hover over a wire to trace it. Click or tap to pin the trace. Other branches on that signal remain visible. Double-click a wire to remove it, or select Remove wire and tap the wire. If a wire is already selected, Remove wire deletes it immediately. Undo restores it. Choose Connections for wires that overlap. Esc cancels selection. A badge counts wires at a pin.</p><p>Connect switches I0–I7 and LEDs L0–L7, then start simulation. Pulse gives one full clock cycle. Click Hz to set the frequency.</p><p>Experiments pauses your clock and opens isolated examples. Check wiring tests a copy. Match the switch and LED assignments in the checker. Saved combinational JSON projects also work as targets.</p><p>Open inputs default to 0. Use proper ties on unused controls. This ideal digital model omits analogue voltage and propagation delay. An overbar indicates active low.</p>',
   )
 }
 function projects() {

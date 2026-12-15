@@ -50,7 +50,8 @@
             <button class="solid" onclick="catalog()">＋ Add IC</button>
             <button id="undo" onclick="undo()" title="Undo (Ctrl Z)">↶</button>
             <button id="redo" onclick="redo()" title="Redo (Ctrl Y)">↷</button>
-            <button onclick="clearWires()">Clear wires</button>
+            <button id="removeWire" onclick="removeWire()" aria-pressed="false" title="Remove the selected wire or choose one on the board">Remove wire</button>
+            <button onclick="clearWires()">Clear all wires</button>
           </div>
           <div id="ref" hidden>
             <button onclick="library()">‹ All experiments</button> <strong id="title"></strong>

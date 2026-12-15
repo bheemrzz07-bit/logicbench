@@ -35,6 +35,8 @@ To see how fault reporting works, remove the ground wire, run the check again, t
 
 ## Working with larger circuits
 
+- **Remove one wire.** Double-click the wire or choose **Remove wire** and tap it. If a wire is already selected, **Remove wire** deletes it immediately. **Undo** restores the connection.
+
 - **Trace a connection.** Hover over a wire to highlight its path and both endpoints. Click or tap to keep it highlighted. Open **Connections** to select a lead by pin number at a crowded crossing.
 - **Inspect an IC.** Select its body to see the pinout and live logic levels. A numbered badge counts wires sharing a terminal.
 - **Explore a reference.** The **Experiments** tab runs an independent circuit. It pauses your bench clock while you inspect a truth table or step through a sequence.

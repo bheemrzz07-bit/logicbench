@@ -253,7 +253,7 @@ function renderBoard(s, res, ref) {
     // Keep a generous invisible target independent of the fine visible stroke.
     svg += `<g class="lead">
       <path d="${path}" stroke="#fcfcfa" stroke-width="4.5" fill="none" pointer-events="none"/>
-      <path class="hit" data-index="${i}" d="${path}" stroke="transparent" fill="none" stroke-width="10" onclick="traceWire(${i})"/>
+      <path class="hit" data-index="${i}" d="${path}" stroke="transparent" fill="none" stroke-width="10" onclick="wireClick(event, ${i})"/>
       <path class="cable" pointer-events="none" d="${path}" stroke="${color}" stroke-width="1.5" fill="none"/>
     </g>`
     return { path, color, net: k, ends: [a, b], value: res.read(a) ?? 'open' }
@@ -303,7 +303,8 @@ function bindTracing(cables, pinsMap) {
     }
     if (i !== selected)
       $('hoverInfo').textContent =
-        active.ends.map(label).join(' ↔ ') + '  ·  ' + active.value + '  ·  Click to pin'
+        active.ends.map(label).join(' ↔ ') + '  ·  ' + active.value + '  ·  ' +
+        (removing ? 'Click to remove' : ref ? 'Click to pin' : 'Click to pin · Double-click to remove')
     Array.from(leads.children).forEach((node, j) =>
       node.classList.toggle('branch', cables[j].net === active.net),
     )
