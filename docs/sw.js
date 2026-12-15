@@ -1,10 +1,10 @@
 // Version each complete offline release. Only this app's cache is managed here.
 const prefix = 'logicbench:' + self.registration.scope + ':'
-const cacheName = prefix + 'v3'
+const cacheName = prefix + 'v4'
 const root = self.registration.scope
 const shell = [
   'index.html', 'app.css', 'install.js', 'engine.js', 'examples.js',
-  'verify.js', 'board.js', 'app.js', 'manifest.webmanifest',
+  'verify.js', 'board.js', 'customize.js', 'app.js', 'manifest.webmanifest',
   'icons/app-192.png', 'icons/app-512.png', 'icons/maskable-512.png',
   'icons/touch-180.png',
 ].map((path) => new URL(path, root).href)

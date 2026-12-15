@@ -24,6 +24,7 @@ function run() {
   console.log(experiments.length, 'experiments verified across', total, 'cases')
   const ex = (title) => experiments.find((e) => e.title === title)
   const old = copy(ex('NAND gate').s)
+  delete old.outputs
   old.bits = [1, 1, 0, 0, 0, 0, 0, 1]
   const expanded = normalise(old)
   assert.equal(expanded.bits.length, 12)
@@ -36,6 +37,27 @@ function run() {
   assert.equal(savedMux.bits.length, 12)
   assert.ok(savedMux.w.some(([a,b]) => a === 'I11' && b === '0.7'))
   assert.equal(vectors(mux).length, 4096)
+  const kit = blank()
+  changeSize(kit, 32, 32, 1)
+  kit.w = [['I31', 'L31']]
+  kit.bits[31] = 1
+  kit.setup.names.I31 = 'Data'
+  kit.setup.colors['I31/L31'] = '#abcdef'
+  const saved = normalise(copy(kit))
+  saved.on = true
+  assert.equal(simulate(saved).read('L31'), 1)
+  assert.equal(saved.setup.names.I31, 'Data')
+  assert.equal(saved.setup.colors['I31/L31'], '#abcdef')
+  assert.throws(() => changeSize(saved, 31, 32, 1), /I31/)
+  assert.throws(() => changeSize(saved, 32, 31, 1), /L31/)
+  assert.throws(() => changeSize(saved, 33, 1, 1))
+  assert.throws(() => changeSize(saved, 0, 1, 1))
+  saved.w = []
+  changeSize(saved, 8, 2, 4)
+  saved.c[3] = chip(7400)
+  assert.throws(() => changeSize(saved, 8, 2, 3), /U4/)
+  assert.equal(normalise(saved).bits.length, 8)
+  assert.equal(normalise(saved).outputs, 2)
   const full = ex('Full adder · NAND'),
     half = ex('Half adder · NAND')
   const t = normalise(full.s),

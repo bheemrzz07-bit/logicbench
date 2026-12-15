@@ -1,14 +1,14 @@
 // Horizontal tracks are allocated by interval, so non-overlapping wires can
 // share a lane. Vertical spines live in the gaps around fixed DIP packages.
-const width = 1260,
-  ink = '#263d39',
+let width = 1260
+const ink = '#263d39',
   pine = '#256559',
   grey = '#647670'
 const palette = ['#39796a', '#b2753d', '#4b75a3', '#8f648f', '#b15e4c', '#517e8c', '#797843']
 const esc = (v) => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-function route(wires, pins, rows) {
+function route(wires, pins, rows, cols, pitch) {
   let tracks = range(rows + 1).map(() => []),
-    spines = [0, 0, 0, 0]
+    spines = Array(cols + 1).fill(0)
   function lane(gap, x, y) {
     const lo = Math.min(x, y) - 6,
       hi = Math.max(x, y) + 6,
@@ -22,18 +22,18 @@ function route(wires, pins, rows) {
     let A = pins[a],
       B = pins[b]
     if (A.gap === B.gap) return { A, B, one: lane(A.gap, A.x, B.x) }
-    let g = range(4).sort((i, j) => cost(i) - cost(j))[0]
+    let g = range(cols + 1).sort((i, j) => cost(i) - cost(j))[0]
     function cost(i) {
-      let x = 15 + i * 410
+      let x = i * width / cols
       return Math.abs(x - A.x) + Math.abs(x - B.x) + spines[i] * 36
     }
-    let span = g === 0 || g === 3 ? 4 : 5
+    let span = g === 0 || g === cols ? 4 : 5
     let spine =
       g === 0
         ? 6 + (spines[g] % span) * 10
-        : g === 3
-          ? 1254 - (spines[g] % span) * 10
-          : 15 + 410 * g + ((spines[g] % span) - 2) * 10
+        : g === cols
+          ? width - 6 - (spines[g] % span) * 10
+          : width * g / cols + ((spines[g] % span) - 2) * 10
     spines[g]++
     return { A, B, one: lane(A.gap, A.x, spine), two: lane(B.gap, B.x, spine), spine }
   })
@@ -41,7 +41,7 @@ function route(wires, pins, rows) {
     top = [],
     middle = []
   tracks.forEach((stack, i) => {
-    let h = Math.max(i === rows ? 66 : 92, 44 + Math.max(0, stack.length - 1) * 12)
+    let h = Math.max(i === rows ? 66 : 92, 44 + Math.max(0, stack.length - 1) * pitch)
     middle[i] = level + h / 2
     level += h
     if (i < rows) {
@@ -50,7 +50,7 @@ function route(wires, pins, rows) {
     }
   })
   for (let p of Object.values(pins)) if (p.row !== undefined) p.y = top[p.row] + (p.bottom ? 144 : 0)
-  const Y = (t) => middle[t.gap] + (t.j - (tracks[t.gap].length - 1) / 2) * 12
+  const Y = (t) => middle[t.gap] + (t.j - (tracks[t.gap].length - 1) / 2) * pitch
   const d = paths.map(({ A, B, one, two, spine }) => {
     let pts = [
       [A.x, A.y],
@@ -74,7 +74,10 @@ function route(wires, pins, rows) {
 function renderBoard(s, res, ref) {
   let svg = '',
     pinsMap = {},
-    rows = Math.ceil(s.c.length / 3)
+    cfg = s.setup,
+    cols = Math.min(cfg.columns, s.c.length),
+    rows = Math.ceil(s.c.length / cols)
+  const centerX = (i) => ((i % cols) + 0.5) * width / cols
   function rect(x, y, w, h, c, r = 8, b = 'none', cls = '') {
     svg +=
       '<rect class="' +
@@ -145,44 +148,62 @@ function renderBoard(s, res, ref) {
   }
   svg +=
     '<defs><linearGradient id="body" x2="0" y2="1"><stop stop-color="#424c4e"/><stop offset="1" stop-color="#242c30"/></linearGradient><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".9" fill="#d4dcd7"/></pattern></defs>'
-  rect(0, 0, width, 5000, 'url(#grid)')
-  for (let [x, w, t] of [
-    [16, 570, 'INPUT SWITCHES'],
-    [598, 394, 'LED OUTPUTS'],
-    [1004, 240, 'CLOCK'],
-  ]) {
+  const minIn = Math.max(242, s.bits.length * 44 + 20)
+  const minOut = Math.max(222, s.outputs * 44 + 20)
+  width = Math.max(1260, minIn + minOut + 296)
+  const free = width - minIn - minOut - 296
+  const inW = minIn + Math.round(free * 0.55), outW = width - 296 - inW
+  const outX = 28 + inW, clockX = width - 256
+  if (cfg.grid) rect(0, 0, width, 20000, 'url(#grid)')
+  function panel(x, w, t, kind, count) {
     rect(x, 13, w, 148, '#edf1ec', 12, '#d4ded6')
-    text(x + 18, 38, t, 12, grey, 700, 'start')
+    text(x + 16, 38, t, 12, grey, 700, 'start')
+    if (!kind || ref) return
+    text(x + w - 54, 38, count, 13, pine)
+    for (const dir of [-1, 1]) {
+      const cx = x + w - 54 + dir * 30
+      const name = (dir < 0 ? 'Remove one ' : 'Add one ') + (kind === 'I' ? 'input' : 'LED')
+      open("stepPorts('" + kind + "'," + dir + ")", name, 'size-key')
+      rect(cx - 13, 20, 26, 25, '#fff', 7, '#cfdbd4')
+      text(cx, 38, dir < 0 ? '−' : '+', 17, pine)
+      end()
+    }
   }
+  panel(16, inW, 'INPUT SWITCHES', 'I', s.bits.length)
+  panel(outX, outW, 'LED OUTPUTS', 'L', s.outputs)
+  panel(clockX, 240, 'CLOCK')
+  const position = (x, w, i, count) => x + w / 2 + (i - (count - 1) / 2) * Math.min(72, (w - 20) / count)
   s.bits.forEach((v, i) => {
-    const x = 48 + i * 46
+    const x = position(16, inW, i, s.bits.length)
     open('toggle(' + i + ')', 'Toggle I' + i)
     rect(x - 17, 49, 34, 47, v ? pine : '#c1cdc6', 10)
     rect(x - 13, v ? 53 : 71, 26, 21, 'white', 7)
     text(x, v ? 68 : 86, v, 14)
     end()
     text(x, 113, 'I' + i, 13)
-    if (ref?.ports[i]) text(x, 131, ref.ports[i], 11, pine)
+    const name = ref?.ports[i] || cfg.names['I' + i]
+    if (name) text(x, 131, name, 10, pine)
     pinsMap['I' + i] = { x, y: 148, gap: 0 }
   })
-  range(8).forEach((i) => {
-    const u = 627 + i * 48, l = res.read('L' + i)
+  range(s.outputs).forEach((i) => {
+    const u = position(outX, outW, i, s.outputs), l = res.read('L' + i)
     dot(u, 73, 20, '#fff', '#c9d2ca')
     dot(u, 73, 15, l === 1 ? '#c37a3e' : '#dce4df', l === 1 ? '#985526' : '#bdccc4')
     text(u, 78, l ?? '–', 15, l === 1 ? 'white' : grey)
     text(u, 113, 'L' + i, 13)
-    if (ref?.leds[i]) text(u, 131, ref.leds[i], 11, pine)
+    const name = ref?.leds[i] || cfg.names['L' + i]
+    if (name) text(u, 131, name, 10, pine)
     pinsMap['L' + i] = { x: u, y: 148, gap: 0 }
   })
-  key(1019, 50, 97, running ? 'Ⅱ Pause' : 'Run', 'runClock()', !!running)
-  key(1128, 50, 99, 'Pulse', 'pulse()')
-  key(1019, 95, 97, rate + ' Hz', 'speed()')
-  text(1177, 117, 'CLK   ' + s.clk)
-  pinsMap.K = { x: 1177, y: 148, gap: 0 }
+  key(clockX + 15, 50, 97, running ? 'Ⅱ Pause' : 'Run', 'runClock()', !!running)
+  key(clockX + 124, 50, 99, 'Pulse', 'pulse()')
+  key(clockX + 15, 95, 97, rate + ' Hz', 'speed()')
+  text(clockX + 173, 117, 'CLK   ' + s.clk)
+  pinsMap.K = { x: clockX + 173, y: 148, gap: 0 }
   s.c.forEach((c, i) => {
     if (!c) return
-    let row = Math.floor(i / 3),
-      center = 220 + (i % 3) * 410,
+    let row = Math.floor(i / cols),
+      center = centerX(i),
       m = defs[c.id].p.length / 2
     function jack(a, x, bottom) {
       pinsMap[a] = { x, bottom, row, gap: row + Number(bottom) }
@@ -191,11 +212,11 @@ function renderBoard(s, res, ref) {
     jack('V' + i, center - 174, false)
     jack('G' + i, center + 174, true)
   })
-  let { top, d, height } = route(s.w, pinsMap, rows)
-  range(rows * 3).forEach((i) => {
+  let { top, d, height } = route(s.w, pinsMap, rows, cols, cfg.spacing)
+  range(s.c.length).forEach((i) => {
     let c = s.c[i],
-      x = 220 + (i % 3) * 410,
-      y = top[Math.floor(i / 3)]
+      x = centerX(i),
+      y = top[Math.floor(i / cols)]
     if (!c) {
       if (!ref) open('catalog(' + i + ')', 'Insert IC in U' + (i + 1), 'slot')
       rect(x - 179, y - 6, 358, 156, '#dde5df', 12, '#c5d1c9')
@@ -243,18 +264,18 @@ function renderBoard(s, res, ref) {
     const k = res.root(a)
     const color = res.bad.has(k)
       ? '#bd372f'
-      : k === res.root('V')
+      : cfg.colors[wireKey(s.w[i])] || (k === res.root('V')
         ? '#ae5541'
         : k === res.root('G')
           ? '#485763'
-          : palette[i % palette.length]
+          : palette[i % palette.length])
     // Keep a generous invisible target independent of the fine visible stroke.
     svg += `<g class="lead">
       <path d="${path}" stroke="#fcfcfa" stroke-width="4.5" fill="none" pointer-events="none"/>
       <path class="hit" data-index="${i}" d="${path}" stroke="transparent" fill="none" stroke-width="10" onclick="wireClick(event, ${i})"/>
-      <path class="cable" pointer-events="none" d="${path}" stroke="${color}" stroke-width="1.5" fill="none"/>
+      <path class="cable" pointer-events="none" d="${path}" stroke="${color}" stroke-width="${cfg.thickness}" fill="none"/>
     </g>`
-    return { path, color, net: k, ends: [a, b], value: res.read(a) ?? 'open' }
+    return { path, ends: [a, b], value: res.read(a) ?? 'open' }
   })
   svg += '</g><g id="traceLayer" pointer-events="none" fill="none"></g>'
   for (let [a, { x, y }] of Object.entries(pinsMap)) {
@@ -276,22 +297,20 @@ function renderBoard(s, res, ref) {
   $('board').innerHTML = svg
   boardHeight = height
   resize()
-  bindTracing(cables, pinsMap)
+  bindTracing(cables, pinsMap, cfg)
 }
 
 // Only update the overlay on hover. Replacing the interactive paths would
 // reset pointer targeting, especially at crossings and during clock pulses.
 let pointer = null
-function bindTracing(cables, pinsMap) {
+function bindTracing(cables, pinsMap, cfg) {
   const board = $('board'),
-    overlay = $('traceLayer'),
-    leads = $('leads')
+    overlay = $('traceLayer')
   let previous = null
   function preview(i) {
     if (previous === i) return
     previous = i
     const active = cables[i]
-    leads.classList.toggle('tracing', !!active)
     $('hoverInfo').hidden = !active || i === selected
     $('note').hidden = !$('hoverInfo').hidden
     $('actions').hidden = !$('hoverInfo').hidden
@@ -303,19 +322,25 @@ function bindTracing(cables, pinsMap) {
       $('hoverInfo').textContent =
         active.ends.map(label).join(' ↔ ') + '  ·  ' + active.value + '  ·  ' +
         (removing ? 'Click to remove' : ref ? 'Click to pin' : 'Click to pin · Double-click to remove')
-    Array.from(leads.children).forEach((node, j) =>
-      node.classList.toggle('branch', cables[j].net === active.net),
-    )
-    const phase = -(performance.now() % 1000)
+    if (cfg.trace === 'off' && i !== selected) {
+      overlay.innerHTML = ''
+      return
+    }
+    const period = 1000 / cfg.traceSpeed
+    const phase = -(performance.now() % period)
     const rings = active.ends
       .map((a) => {
         const { x, y } = pinsMap[a]
-        return `<circle cx="${x}" cy="${y}" r="13" stroke="#bb712d" stroke-width="3"/>`
+        return `<circle cx="${x}" cy="${y}" r="13" stroke="${cfg.tint}" stroke-width="3"/>`
       })
       .join('')
-    overlay.innerHTML = `<path d="${active.path}" stroke="#fffdf7" stroke-width="6"/>
-      <path d="${active.path}" stroke="${active.color}" stroke-width="3.6"/>
-      <path class="flow" d="${active.path}" stroke="#fff" stroke-width="1.65" style="animation-delay:${phase}ms"/>${rings}`
+    const line = (size, opacity) =>
+      `<path d="${active.path}" stroke="${cfg.tint}" stroke-width="${size}" stroke-opacity="${opacity}"/>`
+    const moving = cfg.trace === 'flow'
+      ? `<path class="flow" d="${active.path}" stroke="#fff" stroke-width="1.65" style="animation-duration:${period}ms;animation-delay:${phase}ms"/>`
+      : ''
+    // Draw only the targeted path. Never alter the other leads or branches.
+    overlay.innerHTML = line(11, 0.10) + line(7, 0.20) + line(3.6, 1) + moving + rings
   }
   const update = (target) => preview(target?.matches?.('.hit') ? Number(target.dataset.index) : selected)
   board.onpointermove = (e) => {

@@ -16,6 +16,7 @@
     <script defer src="examples.js"></script>
     <script defer src="verify.js"></script>
     <script defer src="board.js"></script>
+    <script defer src="customize.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -48,6 +49,7 @@
         <div class="bar ops">
           <div id="practice" class="bar">
             <button class="solid" onclick="catalog()">＋ Add IC</button>
+            <button id="customize" onclick="customize()">Customize</button>
             <button id="undo" onclick="undo()" title="Undo (Ctrl Z)">↶</button>
             <button id="redo" onclick="redo()" title="Redo (Ctrl Y)">↷</button>
             <button id="removeWire" onclick="removeWire()" aria-pressed="false" title="Remove the selected wire or choose one on the board">Remove wire</button>

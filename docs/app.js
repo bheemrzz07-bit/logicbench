@@ -61,13 +61,15 @@ function redo() {
   restore(future, past)
 }
 function resize(delta) {
-  if (delta === 0) zoom = 0
+  if (delta === 0) zoom = -1
   if (delta) zoom = Math.min(2.6, Math.max(0.65, scale + delta))
-  scale = zoom || Math.max(0.74, Math.min(1.22, ($('view').clientWidth - 2) / width))
+  const fit = Math.min(1.22, ($('view').clientWidth - 2) / width)
+  scale = zoom === -1 ? fit : zoom || Math.max(0.74, fit)
   $('board').style.width = width * scale + 'px'
   $('board').style.height = boardHeight * scale + 'px'
 }
 function draw() {
+  rate = s.setup.hz
   const result = simulate(s)
   if (s === bench) {
     try {
@@ -95,7 +97,8 @@ function draw() {
     (s.w.length === 1 ? ' wire' : ' wires')
   const focus = s.w[selected]
   $('actions').innerHTML = focus
-    ? '<button onclick="cancel()">Done</button>'
+    ? (ref ? '' : `<label>Wire color <input type="color" id="wireTint" value="${$('leads').children[selected].querySelector('.cable').getAttribute('stroke')}" onchange="applyWireTint(this.value)"></label>`) +
+      '<button onclick="cancel()">Done</button>'
     : first || removing
       ? '<button onclick="cancel()">Cancel</button>'
       : result.issues.length
@@ -162,6 +165,7 @@ function unplug() {
   if (!ref && s === bench && s.w[selected]) {
     let i = selected
     edit()
+    delete s.setup.colors[wireKey(s.w[i])]
     s.w.splice(i, 1)
     tip = 'Wire removed. Use Undo to restore it.'
     draw()
@@ -195,6 +199,7 @@ function tap(a) {
 function clearWires() {
   if (!ref && s.w.length) {
     edit()
+    s.setup.colors = {}
     s.w = []
     draw()
   }
@@ -230,12 +235,12 @@ function runClock() {
     running = setInterval(() => {
       s.clk ^= 1
       draw()
-    }, 500 / rate)
+    }, 500 / s.setup.hz)
   }
   draw()
 }
 function speed() {
-  rate = rate === 4 ? 0.5 : rate * 2
+  s.setup.hz = [0.5, 1, 2, 4].find(v => v > rate) ?? 0.5
   if (running) {
     halt()
     runClock()
@@ -289,20 +294,21 @@ function place(id) {
     let i = j === 0 && slot != null ? slot : s.c.findIndex((c) => !c)
     if (i < 0) {
       i = s.c.length
-      s.c.push(null, null, null)
+      s.c.push(null)
     }
     s.c[i] = chip(id)
     last = i
   }
   closePanel()
   draw()
-  if (last >= 3) $('view').scrollTop = $('view').scrollHeight
+  if (last >= s.setup.columns) $('view').scrollTop = $('view').scrollHeight
 }
 function removeIC(i) {
   edit()
   s.c[i] = null
   s.w = s.w.filter((w) => !w.some((a) => a.startsWith(i + '.') || a === 'V' + i || a === 'G' + i))
-  while (s.c.length > 3 && s.c.slice(-3).every((c) => !c)) s.c.splice(-3)
+  const keys = new Set(s.w.map(wireKey))
+  for (const key of Object.keys(s.setup.colors)) if (!keys.has(key)) delete s.setup.colors[key]
   closePanel()
   draw()
 }
@@ -363,7 +369,7 @@ function connections() {
 function guide() {
   show(
     'Using the trainer',
-    '<p>Select an empty socket or use Add IC. Pick a quantity before selecting a chip. Each socket has local +5 V and GND jacks connected to the common supply. Wire both to the correct pins. Tap the IC body to see its pinout.</p><p>Tap two terminals to connect them. Hover over a wire to trace it. Click or tap to pin the trace. Other branches on that signal remain visible. Double-click a wire to remove it, or select Remove wire and tap the wire. If a wire is already selected, Remove wire deletes it immediately. Undo restores it. Choose Connections for wires that overlap. Esc cancels selection. A badge counts wires at a pin.</p><p>Connect switches I0–I11 and LEDs L0–L7, then start simulation. Pulse gives one full clock cycle. Click Hz to set the frequency.</p><p>Experiments pauses your clock and opens isolated examples. Check wiring tests a copy. Match the switch and LED assignments in the checker. Saved combinational JSON projects also work as targets.</p><p>Open inputs default to 0. Use proper ties on unused controls. This ideal digital model omits analogue voltage and propagation delay. An overbar indicates active low.</p>',
+    '<p>Select an empty socket or use Add IC. Pick a quantity before selecting a chip. Each socket has local +5 V and GND jacks connected to the common supply. Wire both to the correct pins. Tap the IC body to see its pinout.</p><p>Tap two terminals to connect them. Hover over a wire to trace it. Click or tap to pin the trace. Other branches on that signal remain visible. Double-click a wire to remove it, or select Remove wire and tap the wire. If a wire is already selected, Remove wire deletes it immediately. Undo restores it. Choose Connections for wires that overlap. Esc cancels selection. A badge counts wires at a pin.</p><p>Use + and − over the switches or LEDs to change their counts. Customize adjusts port counts, labels, sockets, clock, background and wire styles. Click a wire to set its color. Connect your switches and LEDs, then start simulation. Pulse gives one full clock cycle. Click Hz to set the frequency.</p><p>Experiments pauses your clock and opens isolated examples. Check wiring tests a copy. Match the switch and LED assignments in the checker. Saved combinational JSON projects also work as targets.</p><p>Open inputs default to 0. Use proper ties on unused controls. This ideal digital model omits analogue voltage and propagation delay. An overbar indicates active low.</p>',
   )
 }
 function projects() {
@@ -406,7 +412,7 @@ $('file').onchange = async (e) => {
       draw()
       return
     }
-    let used = (k) => range(k === 'I' ? INPUT_COUNT : 8).filter((i) => t.w.some((w) => w.includes(k + i)))
+    let used = (k) => range(k === 'I' ? t.bits.length : t.outputs).filter((i) => t.w.some((w) => w.includes(k + i)))
     const a = used('I'),
       b = used('L')
     if (!a.length || !b.length || t.c.some((c) => c && [7474, 7476, 7490, 7495].includes(c.id)))
@@ -419,6 +425,20 @@ $('file').onchange = async (e) => {
       s: t,
       im: a,
       om: b,
+    }
+    if (a.length > 12) {
+      // Include both rails, walking ones/zeros, then a reproducible spread of input words.
+      let state = 74321
+      const patterns = [a.map(() => 0), a.map(() => 1)]
+      a.forEach((_, i) => {
+        patterns.push(a.map((_, j) => +(i === j)), a.map((_, j) => +(i !== j)))
+      })
+      while (patterns.length < 2048) {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+        patterns.push(bits(state, a.length))
+      }
+      target.steps = patterns.map(x => ({ x, pulse: false }))
+      target.sampled = true
     }
     const results = measure(t, target, a, b)
     if (results.some((r) => r.issue || r.y.includes('–'))) throw Error()
@@ -555,6 +575,11 @@ function choices() {
 }
 function mapping(r) {
   compareRef = r
+  if (r.ports.length > bench.bits.length || r.leds.length > bench.outputs) {
+    show('More ports needed', '<p>This check needs ' + r.ports.length + ' inputs and ' + r.leds.length +
+      ' LEDs. Choose Customize on My bench to add the missing ports.</p><button onclick="closePanel();home();customize()">Customize bench</button>')
+    return
+  }
   function select(k, n, i, j) {
     return (
       '<label>' +
@@ -563,7 +588,7 @@ function mapping(r) {
       k +
       i +
       '">' +
-      range(k === 'I' ? INPUT_COUNT : 8)
+      range(k === 'I' ? bench.bits.length : bench.outputs)
         .map(
           (v) => '<option value="' + v + '" ' + (v === j ? 'selected' : '') + '>' + k + v + '</option>',
         )
@@ -576,13 +601,13 @@ function mapping(r) {
     '<h3>' +
       esc(r.title) +
       '</h3><p>Match each signal to your own terminals. ' +
-      (r.steps
+      (r.sampled ? 'This wide project uses 2,048 sample patterns. Passing does not guarantee equivalence.' : r.steps
         ? 'Tests start at zero and follow the reference sequence.'
         : 'Every input combination will be tested.') +
       '</p><strong>Inputs</strong><div class="row">' +
-      r.ports.map((p, i) => select('I', p, i, r.im?.[i] ?? i)).join('') +
+      r.ports.map((p, i) => select('I', p, i, r.im?.at(-1) < bench.bits.length ? r.im[i] : i)).join('') +
       '</div><strong>Outputs</strong><div class="row">' +
-      r.leds.map((p, i) => select('L', p, i, r.om?.[i] ?? i)).join('') +
+      r.leds.map((p, i) => select('L', p, i, r.om?.at(-1) < bench.outputs ? r.om[i] : i)).join('') +
       '</div><p id="feedback"></p><button class="solid" onclick="verifyNow()">Run check</button>',
   )
 }
@@ -635,7 +660,7 @@ function verifyNow() {
       bad.wrong
         .map((j) => esc(r.leds[j]) + ' on L' + om[j] + ' expected ' + bad.want[j] + ', got ' + bad.y[j])
         .join('<br>')
-    : 'All ' + rows.length + (r.steps ? ' sequence steps' : ' input combinations') + ' passed.'
+    : r.sampled ? 'All 2,048 sampled patterns passed. Other combinations remain untested.' : 'All ' + rows.length + (r.steps ? ' sequence steps' : ' input combinations') + ' passed.'
   const guidance = failed
     ? hints.length
       ? '<p>Check these connections against the reference. Different designs may use other pins.</p>' +

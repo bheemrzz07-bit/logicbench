@@ -39,7 +39,14 @@ Insert a **74151**. Connect I0–I7 to pins 4, 3, 2, 1, 15, 14, 13 and 12 in ord
 
 Ground pin 7 for continuous operation, or wire it to I11 for manual control. Set I11 low to enable the chip. With I10, I9 and I8 set to 1, 0 and 1, L0 follows I5 and L1 shows its inverse. Search **74151** in **Check wiring** and select the matching experiment.
 
+## Customize the bench
+
+Use **+** and **−** on the input and LED panels to add or remove one port. Choose **Customize** to set exact counts, add labels, choose 1–3 ICs per row and adjust the clock from 0.1 to 10 Hz. The bench protects connected ports and occupied sockets when shrinking. **Fit** shows the entire width of a large board.
+
+Select wire width and spacing, a plain or dotted background, and a moving, steady or click-only trace. Hovering highlights just one wire, leaving every other connection at full brightness. Click a wire to change its color. Project files include these settings.
+
 ## Working with larger circuits
+
 - **Remove one wire.** Double-click the wire or choose **Remove wire** and tap it. If a wire is already selected, **Remove wire** deletes it immediately. **Undo** restores the connection.
 
 - **Trace a connection.** Hover over a wire to highlight its path and both endpoints. Click or tap to keep it highlighted. Open **Connections** to select a lead by pin number at a crowded crossing.
@@ -50,7 +57,7 @@ Ground pin 7 for continuous operation, or wire it to I11 for manual control. Set
 
 ## Circuit library
 
-The trainer supports up to 18 ICs, 12 switches, eight LED indicators and a manual or continuous clock. Search the 74 experiments by name, function or IC number.
+The trainer supports 1–18 sockets, 1–32 switches, 1–32 LED indicators and a manual or continuous clock. Search the 74 experiments by name, function or IC number.
 
 | Family | Examples |
 | --- | --- |
@@ -90,6 +97,7 @@ The suite checks 7,573 input combinations and sequence steps across 74 reference
 | Module | Responsibility |
 | --- | --- |
 | [engine.js](docs/engine.js) | Groups connected pins into nets, propagates signals until stable and samples clocked components |
+| [customize.js](docs/customize.js) | Edits port counts, labels, layout and visual settings |
 | [board.js](docs/board.js) | Draws the SVG panel, allocates wire lanes and animates traces |
 | [examples.js](docs/examples.js) | Builds each reference from pin connections and defines expected outputs independently |
 | [verify.js](docs/verify.js) | Runs test vectors on a copy of the bench and locates mismatches |
@@ -105,4 +113,4 @@ To add an experiment, define its pin connections in `examples.js` and supply an 
 
 Logic Bench models ideal binary signals. Open inputs default to zero. Connect every IC to both power rails and tie unused control inputs to their intended levels. Supply conflicts, competing drivers, undriven wires and unstable feedback produce warnings.
 
-Combinational checks cover every combination of the mapped inputs. Sequential checks cover the listed sequence from the initial state. The simulator omits analogue voltages, propagation delay, fan-out limits and metastability. The moving trace identifies a wire and does not represent current direction.
+Combinational checks cover every combination of up to 12 mapped inputs. Saved projects with more than 12 active inputs use 2,048 sample patterns. A passing sample does not prove equivalence. Sequential checks cover the listed sequence from the initial state. The simulator omits analogue voltages, propagation delay, fan-out limits and metastability. The moving trace identifies a wire and does not represent current direction.

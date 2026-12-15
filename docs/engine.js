@@ -116,8 +116,36 @@ function pins(c, i, f) {
 
 // Every local supply terminal is a tap on one of two common rails.
 const copy = (x) => JSON.parse(JSON.stringify(x))
-const INPUT_COUNT = 12
-const blank = () => ({ c: [null, null, null], w: [], bits: Array(INPUT_COUNT).fill(0), clk: 0, on: false })
+const MAX_PORTS = 32
+const defaults = () => ({
+  columns: 3, spacing: 12, thickness: 1.5, trace: 'flow', traceSpeed: 1,
+  tint: '#b96720', grid: true, hz: 1, names: {}, colors: {},
+})
+const blank = () => ({
+  c: [null, null, null], w: [], bits: Array(12).fill(0), outputs: 8,
+  setup: defaults(), clk: 0, on: false,
+})
+const within = (n, max) => Number.isInteger(n) && n > 0 && n <= max
+const hexColor = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
+const wireKey = (wire) => wire.join('/')
+function resizeProblem(t, inputs, outputs, slots) {
+  if (!within(inputs, MAX_PORTS) || !within(outputs, MAX_PORTS) || !within(slots, 18))
+    return 'Choose 1–32 inputs and LEDs, and 1–18 sockets.'
+  const used = t.w.flat().filter((a) =>
+    (a[0] === 'I' && +a.slice(1) >= inputs) || (a[0] === 'L' && +a.slice(1) >= outputs))
+  if (used.length) return 'Disconnect ' + [...new Set(used)].join(', ') + ' before removing these ports.'
+  const occupied = t.c.findIndex((c, i) => i >= slots && c)
+  return occupied < 0 ? '' : 'Remove the IC in U' + (occupied + 1) + ' before reducing sockets.'
+}
+function changeSize(t, inputs, outputs, slots) {
+  const problem = resizeProblem(t, inputs, outputs, slots)
+  if (problem) throw Error(problem)
+  t.bits = range(inputs).map((i) => t.bits[i] ?? 0)
+  t.outputs = outputs
+  t.c = range(slots).map((i) => t.c[i] ?? null)
+  for (const key of Object.keys(t.setup.names))
+    if (+key.slice(1) >= (key[0] === 'I' ? inputs : outputs)) delete t.setup.names[key]
+}
 function powerPin(c, i, name) {
   return i + '.' + (defs[c.id].p.indexOf(name) + 1)
 }
@@ -261,9 +289,20 @@ function simulate(s) {
 function normalise(t) {
   if (!Array.isArray(t.c) || t.c.length > 18 || !Array.isArray(t.w) || t.w.length > 750) throw Error()
   const bit = (x) => x === 1 || x === 0
-  if (!Array.isArray(t.bits) || ![8, INPUT_COUNT].includes(t.bits.length) || !t.bits.every(bit) || !bit(t.clk)) throw Error()
+  if (!Array.isArray(t.bits) || !within(t.bits.length, MAX_PORTS) || !t.bits.every(bit) || !bit(t.clk)) throw Error()
   const s = blank()
-  t.bits.forEach((value, i) => (s.bits[i] = value))
+  const legacy = t.outputs === undefined && t.bits.length === 8
+  s.c = Array(t.c.length || 3).fill(null)
+  s.bits = legacy ? [...t.bits, 0, 0, 0, 0] : [...t.bits]
+  s.outputs = t.outputs ?? 8
+  if (!within(s.outputs, MAX_PORTS)) throw Error()
+  const cfg = t.setup || {}
+  for (const [key, allowed] of Object.entries({
+    columns: [1, 2, 3], spacing: [10, 12, 16, 20], thickness: [1, 1.5, 2, 2.5],
+    trace: ['flow', 'steady', 'off'], traceSpeed: [0.5, 1, 2], grid: [true, false],
+  })) if (allowed.includes(cfg[key])) s.setup[key] = cfg[key]
+  if (hexColor(cfg.tint)) s.setup.tint = cfg.tint
+  if (Number.isFinite(cfg.hz) && cfg.hz >= 0.1 && cfg.hz <= 10) s.setup.hz = cfg.hz
   s.clk = t.clk
   t.c.forEach((c, i) => {
     if (c === null) {
@@ -280,7 +319,11 @@ function normalise(t) {
       )
         s.c[i][k] = c[k].slice()
   })
-  const valid = new Set(['K', ...range(t.bits.length).map((i) => 'I' + i), ...range(8).map((i) => 'L' + i)])
+  const valid = new Set(['K', ...range(t.bits.length).map((i) => 'I' + i), ...range(s.outputs).map((i) => 'L' + i)])
+  for (const pin of valid) {
+    const name = cfg.names?.[pin]
+    if (pin !== 'K' && typeof name === 'string') s.setup.names[pin] = name.trim().slice(0, 6)
+  }
   s.c.forEach((c, i) => {
     if (c) {
       valid.add('V' + i)
@@ -299,6 +342,8 @@ function normalise(t) {
     })
     if (!w.every((a) => valid.has(a))) throw Error()
     s.w.push(w)
+    const key = wireKey(w)
+    if (hexColor(cfg.colors?.[key])) s.setup.colors[key] = cfg.colors[key]
   }
   return s
 }

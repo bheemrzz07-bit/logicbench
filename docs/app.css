@@ -153,12 +153,40 @@ svg [onclick] {
   stroke: #b67632;
   stroke-width: 3;
 }
-.tracing .lead {
-  opacity: 0.13;
+#customize { color: var(--pine); border-color: #93b6ab; background: #f8fcf9; }
+.setup-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
 }
-.tracing .lead.branch {
-  opacity: 0.62;
+.setup-fields label, .port-labels label { font-weight: 600; font-size: 13px; }
+.setup-fields :is(select,input), .port-labels input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  margin: 6px 0 0;
+  font-size: 14px;
+  height: 38px;
 }
+.setup-fields input[type=color] { padding: 4px; }
+.port-labels { display: grid; grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); gap: 10px; }
+#benchForm summary { font-weight: 600; cursor: pointer; }
+#benchForm details { padding: 12px 0; border-top: 1px solid var(--line); margin: 0; }
+#benchForm .bar {
+  position: sticky;
+  bottom: -22px;
+  padding: 12px 0;
+  background: white;
+  border-top: 1px solid var(--line);
+}
+#benchForm .error:empty { display: none; }
+#benchForm .error { color: #a8442e; }
+.size-key:hover rect { stroke: #408b77; }
+#wireTint { width: 33px; height: 30px; padding: 2px; margin: 0; vertical-align: middle; }
+#actions label { font-size: 12px; font-weight: 600; }
+
 #hoverInfo {
   color: var(--pine);
   font-size: 13px;
