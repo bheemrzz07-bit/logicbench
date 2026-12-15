@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Logic Bench",
   "short_name": "Logic Bench",
-  "description": "Wire 74-series chips, trace signals and test 72 digital logic experiments.",
+  "description": "Wire 74-series chips, trace signals and test 74 digital logic experiments.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

@@ -116,7 +116,8 @@ function pins(c, i, f) {
 
 // Every local supply terminal is a tap on one of two common rails.
 const copy = (x) => JSON.parse(JSON.stringify(x))
-const blank = () => ({ c: [null, null, null], w: [], bits: range(8).map(() => 0), clk: 0, on: false })
+const INPUT_COUNT = 12
+const blank = () => ({ c: [null, null, null], w: [], bits: Array(INPUT_COUNT).fill(0), clk: 0, on: false })
 function powerPin(c, i, name) {
   return i + '.' + (defs[c.id].p.indexOf(name) + 1)
 }
@@ -260,9 +261,9 @@ function simulate(s) {
 function normalise(t) {
   if (!Array.isArray(t.c) || t.c.length > 18 || !Array.isArray(t.w) || t.w.length > 750) throw Error()
   const bit = (x) => x === 1 || x === 0
-  if (!Array.isArray(t.bits) || t.bits.length !== 8 || !t.bits.every(bit) || !bit(t.clk)) throw Error()
+  if (!Array.isArray(t.bits) || ![8, INPUT_COUNT].includes(t.bits.length) || !t.bits.every(bit) || !bit(t.clk)) throw Error()
   const s = blank()
-  s.bits = t.bits.slice()
+  t.bits.forEach((value, i) => (s.bits[i] = value))
   s.clk = t.clk
   t.c.forEach((c, i) => {
     if (c === null) {
@@ -279,7 +280,7 @@ function normalise(t) {
       )
         s.c[i][k] = c[k].slice()
   })
-  const valid = new Set(['K', ...range(8).flatMap((i) => ['I' + i, 'L' + i])])
+  const valid = new Set(['K', ...range(t.bits.length).map((i) => 'I' + i), ...range(8).map((i) => 'L' + i)])
   s.c.forEach((c, i) => {
     if (c) {
       valid.add('V' + i)

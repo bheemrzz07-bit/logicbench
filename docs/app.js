@@ -363,7 +363,7 @@ function connections() {
 function guide() {
   show(
     'Using the trainer',
-    '<p>Select an empty socket or use Add IC. Pick a quantity before selecting a chip. Each socket has local +5 V and GND jacks connected to the common supply. Wire both to the correct pins. Tap the IC body to see its pinout.</p><p>Tap two terminals to connect them. Hover over a wire to trace it. Click or tap to pin the trace. Other branches on that signal remain visible. Double-click a wire to remove it, or select Remove wire and tap the wire. If a wire is already selected, Remove wire deletes it immediately. Undo restores it. Choose Connections for wires that overlap. Esc cancels selection. A badge counts wires at a pin.</p><p>Connect switches I0–I7 and LEDs L0–L7, then start simulation. Pulse gives one full clock cycle. Click Hz to set the frequency.</p><p>Experiments pauses your clock and opens isolated examples. Check wiring tests a copy. Match the switch and LED assignments in the checker. Saved combinational JSON projects also work as targets.</p><p>Open inputs default to 0. Use proper ties on unused controls. This ideal digital model omits analogue voltage and propagation delay. An overbar indicates active low.</p>',
+    '<p>Select an empty socket or use Add IC. Pick a quantity before selecting a chip. Each socket has local +5 V and GND jacks connected to the common supply. Wire both to the correct pins. Tap the IC body to see its pinout.</p><p>Tap two terminals to connect them. Hover over a wire to trace it. Click or tap to pin the trace. Other branches on that signal remain visible. Double-click a wire to remove it, or select Remove wire and tap the wire. If a wire is already selected, Remove wire deletes it immediately. Undo restores it. Choose Connections for wires that overlap. Esc cancels selection. A badge counts wires at a pin.</p><p>Connect switches I0–I11 and LEDs L0–L7, then start simulation. Pulse gives one full clock cycle. Click Hz to set the frequency.</p><p>Experiments pauses your clock and opens isolated examples. Check wiring tests a copy. Match the switch and LED assignments in the checker. Saved combinational JSON projects also work as targets.</p><p>Open inputs default to 0. Use proper ties on unused controls. This ideal digital model omits analogue voltage and propagation delay. An overbar indicates active low.</p>',
   )
 }
 function projects() {
@@ -406,7 +406,7 @@ $('file').onchange = async (e) => {
       draw()
       return
     }
-    let used = (k) => range(8).filter((i) => t.w.some((w) => w.includes(k + i)))
+    let used = (k) => range(k === 'I' ? INPUT_COUNT : 8).filter((i) => t.w.some((w) => w.includes(k + i)))
     const a = used('I'),
       b = used('L')
     if (!a.length || !b.length || t.c.some((c) => c && [7474, 7476, 7490, 7495].includes(c.id)))
@@ -563,7 +563,7 @@ function mapping(r) {
       k +
       i +
       '">' +
-      range(8)
+      range(k === 'I' ? INPUT_COUNT : 8)
         .map(
           (v) => '<option value="' + v + '" ' + (v === j ? 'selected' : '') + '>' + k + v + '</option>',
         )

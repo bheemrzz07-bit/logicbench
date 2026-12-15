@@ -1,6 +1,6 @@
 // Version each complete offline release. Only this app's cache is managed here.
 const prefix = 'logicbench:' + self.registration.scope + ':'
-const cacheName = prefix + 'v2'
+const cacheName = prefix + 'v3'
 const root = self.registration.scope
 const shell = [
   'index.html', 'app.css', 'install.js', 'engine.js', 'examples.js',
@@ -10,9 +10,12 @@ const shell = [
 ].map((path) => new URL(path, root).href)
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) =>
-    cache.addAll(shell.map((url) => new Request(url, { cache: 'reload' })))
-  ))
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName)
+    await cache.addAll(shell.map((url) => new Request(url, { cache: 'reload' })))
+    // Serve the new release on the next navigation without reloading a live bench.
+    await self.skipWaiting()
+  })())
 })
 
 self.addEventListener('activate', (event) => {

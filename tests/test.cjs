@@ -23,6 +23,19 @@ function run() {
   }
   console.log(experiments.length, 'experiments verified across', total, 'cases')
   const ex = (title) => experiments.find((e) => e.title === title)
+  const old = copy(ex('NAND gate').s)
+  old.bits = [1, 1, 0, 0, 0, 0, 0, 1]
+  const expanded = normalise(old)
+  assert.equal(expanded.bits.length, 12)
+  assert.deepEqual(expanded.bits, [...old.bits, 0, 0, 0, 0])
+  assert.deepEqual(expanded.w, old.w)
+  assert.throws(() => normalise({ ...expanded, w: [['I12', 'L0']] }))
+  assert.throws(() => normalise({ ...expanded, w: [['I10', 'L8']] }))
+  const mux = ex('8-to-1 multiplexer · 74151 with enable')
+  const savedMux = normalise(JSON.parse(JSON.stringify(mux.s)))
+  assert.equal(savedMux.bits.length, 12)
+  assert.ok(savedMux.w.some(([a,b]) => a === 'I11' && b === '0.7'))
+  assert.equal(vectors(mux).length, 4096)
   const full = ex('Full adder · NAND'),
     half = ex('Half adder · NAND')
   const t = normalise(full.s),

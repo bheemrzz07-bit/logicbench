@@ -14,7 +14,7 @@ Logic Bench is a digital logic trainer that runs in the browser. Insert a 74-ser
 2. Select **Install app** and confirm the browser prompt. On iPhone or iPad, open the link in Safari and use **Share → Add to Home Screen**.
 3. On Windows, right-click the running app icon and choose **Pin to taskbar** for one-click access.
 
-After the first online load finishes caching, the bench and all 72 experiments work offline. Your circuits stay in local browser storage. Use **Project → Save project** to back them up before clearing site data or changing devices.
+After the first online load finishes caching, the bench and all 74 experiments work offline. Your circuits stay in local browser storage. Use **Project → Save project** to back them up before clearing site data or changing devices.
 
 ## Wire a NAND gate
 
@@ -33,8 +33,13 @@ After the first online load finishes caching, the bench and all 72 experiments w
 
 To see how fault reporting works, remove the ground wire, run the check again, then undo the change.
 
-## Working with larger circuits
+## Wire an 8-to-1 multiplexer
 
+Insert a **74151**. Connect I0–I7 to pins 4, 3, 2, 1, 15, 14, 13 and 12 in order. Connect I8, I9 and I10 to select inputs A, B and C on pins 11, 10 and 9. Use pin 16 for +5 V and pin 8 for ground. Connect pin 5 to L0 and pin 6 to L1.
+
+Ground pin 7 for continuous operation, or wire it to I11 for manual control. Set I11 low to enable the chip. With I10, I9 and I8 set to 1, 0 and 1, L0 follows I5 and L1 shows its inverse. Search **74151** in **Check wiring** and select the matching experiment.
+
+## Working with larger circuits
 - **Remove one wire.** Double-click the wire or choose **Remove wire** and tap it. If a wire is already selected, **Remove wire** deletes it immediately. **Undo** restores the connection.
 
 - **Trace a connection.** Hover over a wire to highlight its path and both endpoints. Click or tap to keep it highlighted. Open **Connections** to select a lead by pin number at a crowded crossing.
@@ -45,7 +50,7 @@ To see how fault reporting works, remove the ground wire, run the check again, t
 
 ## Circuit library
 
-The trainer supports up to 18 ICs, eight switches, eight LED indicators and a manual or continuous clock. Search the 72 experiments by name, function or IC number.
+The trainer supports up to 18 ICs, 12 switches, eight LED indicators and a manual or continuous clock. Search the 74 experiments by name, function or IC number.
 
 | Family | Examples |
 | --- | --- |
@@ -78,7 +83,7 @@ Run the regression suite from the repository root with Node.js 20 or newer.
 node tests/test.cjs
 ```
 
-The suite checks 1,429 input combinations and sequence steps across 72 reference circuits. It also covers equivalent implementations, terminal remapping, disconnected outputs, supply shorts, saved-project comparisons and migration of older wiring.
+The suite checks 7,573 input combinations and sequence steps across 74 reference circuits. It also covers equivalent implementations, terminal remapping, disconnected outputs, supply shorts, saved-project comparisons and migration of older wiring.
 
 ## How it works
 
@@ -92,7 +97,7 @@ The suite checks 1,429 input combinations and sequence steps across 72 reference
 | [install.js](docs/install.js) and [manifest.webmanifest](docs/manifest.webmanifest) | Provide the install prompt, app identity, icons and standalone window |
 | [sw.js](docs/sw.js) | Caches the simulator and experiment library for offline use |
 
-When releasing changes to the offline files, update the cache version in `docs/sw.js` and include any new runtime files in its asset list. Close all open Logic Bench tabs and app windows after the update downloads to activate the new version.
+When releasing changes to the offline files, update the cache version in `docs/sw.js` and include any new runtime files in its asset list. Once the offline files finish updating, reopen or reload Logic Bench to use the new version. Open benches stay on their current version until then.
 
 To add an experiment, define its pin connections in `examples.js` and supply an independent output function or clock sequence. Run the suite before submitting changes.
 

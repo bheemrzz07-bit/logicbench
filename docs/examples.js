@@ -321,9 +321,30 @@ circuit(
   },
   (...x) => [x[2 * x[4] + x[5]]],
 )
+for (const enable of [false, true]) {
+  circuit(
+    routes,
+    '8-to-1 multiplexer · 74151' + (enable ? ' with enable' : ''),
+    'D0 D1 D2 D3 D4 D5 D6 D7 A B C' + (enable ? ' EN̅' : ''),
+    'Y Y̅',
+    '8:1 MUX · I0–I7 supply D0–D7. I8, I9 and I10 select the channel (A, B, C). A is the least significant bit. ' +
+      (enable ? 'Set I11 low to enable pin 7. High forces Y low.' : 'Pin 7 is grounded. Try I8 and I10 high, I9 low, then toggle I5.'),
+    ({ add, wire }, ...x) => {
+      const p = add(74151)
+      ;[4, 3, 2, 1, 15, 14, 13, 12, 11, 10, 9].forEach((n, i) => wire(x[i], p(n)))
+      wire(enable ? x[11] : 'G0', p(7))
+      return [p(5), p(6)]
+    },
+    (...x) => {
+      const selected = num([x[10], x[9], x[8]])
+      const y = x[11] ? 0 : x[selected]
+      return [y, 1 - y]
+    },
+  )
+}
 circuit(
   routes,
-  '8-to-1 multiplexer · 74151',
+  'Odd parity using an 8-to-1 multiplexer · 74151',
   'S2 S1 S0',
   'Y Y̅',
   'Data channels 1, 2, 4 and 7 are high. The selector implements odd parity.',

@@ -147,34 +147,32 @@ function renderBoard(s, res, ref) {
     '<defs><linearGradient id="body" x2="0" y2="1"><stop stop-color="#424c4e"/><stop offset="1" stop-color="#242c30"/></linearGradient><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".9" fill="#d4dcd7"/></pattern></defs>'
   rect(0, 0, width, 5000, 'url(#grid)')
   for (let [x, w, t] of [
-    [16, 482, 'INPUT SWITCHES'],
-    [510, 482, 'LED OUTPUTS'],
+    [16, 570, 'INPUT SWITCHES'],
+    [598, 394, 'LED OUTPUTS'],
     [1004, 240, 'CLOCK'],
   ]) {
     rect(x, 13, w, 148, '#edf1ec', 12, '#d4ded6')
     text(x + 18, 38, t, 12, grey, 700, 'start')
   }
-  range(8).forEach((i) => {
-    let x = 54 + i * 58,
-      u = x + 494,
-      v = s.bits[i],
-      l = res.read('L' + i)
+  s.bits.forEach((v, i) => {
+    const x = 48 + i * 46
     open('toggle(' + i + ')', 'Toggle I' + i)
     rect(x - 17, 49, 34, 47, v ? pine : '#c1cdc6', 10)
     rect(x - 13, v ? 53 : 71, 26, 21, 'white', 7)
     text(x, v ? 68 : 86, v, 14)
     end()
+    text(x, 113, 'I' + i, 13)
+    if (ref?.ports[i]) text(x, 131, ref.ports[i], 11, pine)
+    pinsMap['I' + i] = { x, y: 148, gap: 0 }
+  })
+  range(8).forEach((i) => {
+    const u = 627 + i * 48, l = res.read('L' + i)
     dot(u, 73, 20, '#fff', '#c9d2ca')
     dot(u, 73, 15, l === 1 ? '#c37a3e' : '#dce4df', l === 1 ? '#985526' : '#bdccc4')
     text(u, 78, l ?? '–', 15, l === 1 ? 'white' : grey)
-    for (let [k, xx, n] of [
-      ['I', x, ref?.ports[i]],
-      ['L', u, ref?.leds[i]],
-    ]) {
-      text(xx, 113, k + i, 13)
-      if (n) text(xx, 131, n, 11, pine)
-      pinsMap[k + i] = { x: xx, y: 148, gap: 0 }
-    }
+    text(u, 113, 'L' + i, 13)
+    if (ref?.leds[i]) text(u, 131, ref.leds[i], 11, pine)
+    pinsMap['L' + i] = { x: u, y: 148, gap: 0 }
   })
   key(1019, 50, 97, running ? 'Ⅱ Pause' : 'Run', 'runClock()', !!running)
   key(1128, 50, 99, 'Pulse', 'pulse()')
