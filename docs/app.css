@@ -405,3 +405,19 @@ summary {
     font-size: 11px;
   }
 }
+
+#installApp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pine);
+  background: #edf5f0;
+  border-color: #c5d9ce;
+}
+#installApp:hover { background: #dcece2; }
+@media (max-width: 480px) {
+  header .brand { font-size: 15px; gap: 5px; }
+  .brand svg { width: 26px; height: 26px; }
+  #installApp svg { display: none; }
+  header button { padding-inline: 7px; }
+}

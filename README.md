@@ -1,12 +1,20 @@
 # Logic Bench
 
-**[Open the simulator](https://bheemrzz07-bit.github.io/logicbench/)** · [First circuit](#wire-a-nand-gate) · [Run locally](#run-locally) · [Tests](#tests)
+**[Open the simulator](https://bheemrzz07-bit.github.io/logicbench/)** · [Install](#install-as-an-app) · [First circuit](#wire-a-nand-gate) · [Run locally](#run-locally) · [Tests](#tests)
 
 Logic Bench is a digital logic trainer that runs in the browser. Insert a 74-series IC into a fixed socket, connect the numbered pins, then flip switches or pulse the clock to see how your circuit responds.
 
 ![Full adder wired with three 7400 packages. Two high inputs produce a low sum and a high carry.](assets/full-adder.png)
 
 *The nine-NAND full adder with A = 1, B = 1 and Cin = 0. L0 shows Sum = 0 and L1 shows Carry = 1.*
+
+## Install as an app
+
+1. Open [Logic Bench](https://bheemrzz07-bit.github.io/logicbench/) in Chrome or Edge using the profile where you saved your bench.
+2. Select **Install app** and confirm the browser prompt. On iPhone or iPad, open the link in Safari and use **Share → Add to Home Screen**.
+3. On Windows, right-click the running app icon and choose **Pin to taskbar** for one-click access.
+
+After the first online load finishes caching, the bench and all 72 experiments work offline. Your circuits stay in local browser storage. Use **Project → Save project** to back them up before clearing site data or changing devices.
 
 ## Wire a NAND gate
 
@@ -79,6 +87,10 @@ The suite checks 1,429 input combinations and sequence steps across 72 reference
 | [examples.js](docs/examples.js) | Builds each reference from pin connections and defines expected outputs independently |
 | [verify.js](docs/verify.js) | Runs test vectors on a copy of the bench and locates mismatches |
 | [app.js](docs/app.js) | Handles editing, undo, project storage and the separate experiment view |
+| [install.js](docs/install.js) and [manifest.webmanifest](docs/manifest.webmanifest) | Provide the install prompt, app identity, icons and standalone window |
+| [sw.js](docs/sw.js) | Caches the simulator and experiment library for offline use |
+
+When releasing changes to the offline files, update the cache version in `docs/sw.js` and include any new runtime files in its asset list. Close all open Logic Bench tabs and app windows after the update downloads to activate the new version.
 
 To add an experiment, define its pin connections in `examples.js` and supply an independent output function or clock sequence. Run the suite before submitting changes.
 

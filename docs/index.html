@@ -3,6 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#225e53" />
+    <meta name="apple-mobile-web-app-title" content="Logic Bench" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/app-192.png" />
+    <link rel="apple-touch-icon" href="icons/touch-180.png" />
+    <script defer src="install.js"></script>
     <title>Logic Bench · Digital trainer</title>
     <link rel="stylesheet" href="app.css" />
     <script defer src="engine.js"></script>
@@ -26,6 +33,12 @@
           ><button id="library" onclick="library()">Experiments</button>
         </nav>
         <div class="space"></div>
+        <button id="installApp" hidden>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/>
+          </svg>
+          Install app
+        </button>
         <button onclick="guide()">Guide</button
         ><button id="projects" onclick="projects()">Project</button>
       </div>
